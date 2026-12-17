@@ -21,7 +21,7 @@ Bottle docs contain cost, profit and bottleCost: never commit them or show them 
 - `HIDDEN`: scents the owner asked to keep off the page (currently Club de Nuit Blue Iconic, Stronger With You Intensely).
 - `ALIASES`: two spellings of one scent shown once (Lattfa Khamrah -> Lattafa Khamrah).
 - `BRANDS`: brand chips. `MAX_PER_ML`: hides sizes whose price looks like a typo.
-- Photos: `build/img/map.json` (scent name -> webp). Notes: `build/notes.json` (shown because `build/notes.approved` exists).
+- Photos: `build/img/map.json` (scent name -> webp). Ready but not mapped until stock arrives (map them to the stock app name then): `ysl-y-edt-intense.webp`, `armani-i-will.webp`. Notes: `build/notes.json` (shown because `build/notes.approved` exists).
 
 ## Order message
 The WhatsApp order text is built in `orderText()` in `build/template.html`; the stock app's "วางออเดอร์" paste parser reads it, so keep the item line format `N. name Xml × Q = price ກີບ` and the `ລວມທັງໝົດ:`, `ຊື່:`, `ເບີໂທ:` lines.
