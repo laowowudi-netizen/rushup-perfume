@@ -1,5 +1,6 @@
-// Rush Up Perfume: saves each website order as one row in this Google Sheet.
-// Paste into Extensions > Apps Script, then Deploy > New deployment > Web app,
+// Rush Up Perfume: saves each website order as one row in a Google Sheet.
+// Paste into a new project at script.google.com (or Extensions > Apps Script inside a Sheet),
+// run setup once (it makes the "Rush Up Orders" sheet if there is none), then Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the web app URL in build/notify.json as "sheet".
 
 const SHEET_NAME = "Orders";
@@ -32,8 +33,19 @@ function doPost(e) {
   }
 }
 
+function book_() {
+  const bound = SpreadsheetApp.getActiveSpreadsheet();
+  if (bound) return bound;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("SHEET_ID");
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.create("Rush Up Orders");
+  props.setProperty("SHEET_ID", ss.getId());
+  return ss;
+}
+
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book_();
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
@@ -56,6 +68,8 @@ function out_(s) {
 }
 
 // Run once from the editor (select setup, press Run) to create the Orders tab and grant access.
+// The log shows the link of the sheet the orders go to.
 function setup() {
   sheet_();
+  Logger.log("Orders sheet: " + book_().getUrl());
 }
