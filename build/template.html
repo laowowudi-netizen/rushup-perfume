@@ -320,16 +320,22 @@ const STOCK = __STOCK__;
 const NOTES = __NOTES__;
 const PHOTOS = __PHOTOS__, PHOTO_SRC = __PHOTO_SRC__;
 const WA = "8562055899555";
-/* Telegram order alert for the shop (build/telegram.json: {"token": "...", "chat": "..."}); empty means off */
-const TG = __TG__;
-const tgSent = new Set();
+/* Order alerts for the shop, from build/notify.json: {"telegram": {"token", "chat"}, "sheet": "<Apps Script web app URL>"}; a missing part is off */
+const NOTIFY = __NOTIFY__;
+const notified = new Set();
+function post(url, body) { try { fetch(url, { method: "POST", body, mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) {} }
 function notifyShop() {
   const code = orderCode();
-  if (!TG.token || !TG.chat || tgSent.has(code) || /claude/.test(location.hostname)) return;
-  tgSent.add(code);
-  const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Vientiane", hour12: false });
-  const body = new URLSearchParams({ chat_id: TG.chat, text: "🛒 ອໍເດີໃໝ່ຈາກເວັບ\n" + when + "\n\n" + orderText() });
-  try { fetch(`https://api.telegram.org/bot${TG.token}/sendMessage`, { method: "POST", body, mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) {}
+  if (notified.has(code) || /claude/.test(location.hostname)) return;
+  notified.add(code);
+  const tg = NOTIFY.telegram || {};
+  if (tg.token && tg.chat) {
+    const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Vientiane", hour12: false });
+    post(`https://api.telegram.org/bot${tg.token}/sendMessage`, new URLSearchParams({ chat_id: tg.chat, text: "🛒 ອໍເດີໃໝ່ຈາກເວັບ\n" + when + "\n\n" + orderText() }));
+  }
+  if (NOTIFY.sheet) post(NOTIFY.sheet, JSON.stringify({ code, total: total(),
+    items: lines().map((l, i) => `${i + 1}. ${l.it.name} ${fmtMl(l.ml)}ml × ${l.qty} = ${kip(l.sum)}`).join("\n"),
+    name: $("#cName").value.trim(), phone: $("#cPhone").value.trim(), address: $("#cNote").value.trim() }));
 }
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
