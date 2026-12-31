@@ -320,6 +320,17 @@ const STOCK = __STOCK__;
 const NOTES = __NOTES__;
 const PHOTOS = __PHOTOS__, PHOTO_SRC = __PHOTO_SRC__;
 const WA = "8562055899555";
+/* Telegram order alert for the shop (build/telegram.json: {"token": "...", "chat": "..."}); empty means off */
+const TG = __TG__;
+const tgSent = new Set();
+function notifyShop() {
+  const code = orderCode();
+  if (!TG.token || !TG.chat || tgSent.has(code) || /claude/.test(location.hostname)) return;
+  tgSent.add(code);
+  const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Vientiane", hour12: false });
+  const body = new URLSearchParams({ chat_id: TG.chat, text: "🛒 ອໍເດີໃໝ່ຈາກເວັບ\n" + when + "\n\n" + orderText() });
+  try { fetch(`https://api.telegram.org/bot${TG.token}/sendMessage`, { method: "POST", body, mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) {}
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const kip = n => Math.round(+n || 0).toLocaleString("en-US") + " ກີບ";
@@ -561,12 +572,14 @@ function markTabs() {
 }
 for (const k of ["cName", "cPhone", "cNote"]) $("#" + k).addEventListener("input", () => { renderOrder(); markTabs(); save(); });
 $("#waBtn").addEventListener("click", e => { const bad = problem(); if (bad) { e.preventDefault(); shownErr = true; renderOrder(); go(bad.includes("ສິນຄ້າ") ? "shop" : "cart"); return; }
+  notifyShop();
   /* after WhatsApp opens: tell the customer the order went to the shop (payment is confirmed by the shop, not by this page) */
   $("#sentCode").textContent = "ລະຫັດອໍເດີ " + orderCode(); $("#sentSum").textContent = kip(total());
   setTimeout(() => { $("#sent").hidden = false; }, 700); });
 $("#sentBack").addEventListener("click", () => { $("#sent").hidden = true; });
 $("#sentNew").addEventListener("click", () => { cart = {}; $("#sent").hidden = true; shownErr = false; render(); go("shop"); scrollTo(0, 0); });
 $("#copyBtn").addEventListener("click", () => {
+  if (!problem()) notifyShop();
   const txt = orderText(), ok = () => toast("ຄັດລອກແລ້ວ, ວາງໃນ WhatsApp ໄດ້ເລີຍ");
   const fail = () => { $("#otext").closest("details").open = true; const r = document.createRange(); r.selectNodeContents($("#otext")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("ກົດຄ້າງທີ່ຂໍ້ຄວາມ ແລ້ວເລືອກ ຄັດລອກ"); };
   try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (e) { fail(); }
