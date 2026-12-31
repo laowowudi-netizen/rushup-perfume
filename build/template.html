@@ -320,23 +320,6 @@ const STOCK = __STOCK__;
 const NOTES = __NOTES__;
 const PHOTOS = __PHOTOS__, PHOTO_SRC = __PHOTO_SRC__;
 const WA = "8562055899555";
-/* Order alerts for the shop, from build/notify.json: {"telegram": {"token", "chat"}, "sheet": "<Apps Script web app URL>"}; a missing part is off */
-const NOTIFY = __NOTIFY__;
-const notified = new Set();
-function post(url, body) { try { fetch(url, { method: "POST", body, mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) {} }
-function notifyShop() {
-  const code = orderCode();
-  if (notified.has(code) || /claude/.test(location.hostname)) return;
-  notified.add(code);
-  const tg = NOTIFY.telegram || {};
-  if (tg.token && tg.chat) {
-    const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Vientiane", hour12: false });
-    post(`https://api.telegram.org/bot${tg.token}/sendMessage`, new URLSearchParams({ chat_id: tg.chat, text: "🛒 ອໍເດີໃໝ່ຈາກເວັບ\n" + when + "\n\n" + orderText() }));
-  }
-  if (NOTIFY.sheet) post(NOTIFY.sheet, JSON.stringify({ code, total: total(),
-    items: lines().map((l, i) => `${i + 1}. ${l.it.name} ${fmtMl(l.ml)}ml × ${l.qty} = ${kip(l.sum)}`).join("\n"),
-    name: $("#cName").value.trim(), phone: $("#cPhone").value.trim(), address: $("#cNote").value.trim() }));
-}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const kip = n => Math.round(+n || 0).toLocaleString("en-US") + " ກີບ";
@@ -578,14 +561,12 @@ function markTabs() {
 }
 for (const k of ["cName", "cPhone", "cNote"]) $("#" + k).addEventListener("input", () => { renderOrder(); markTabs(); save(); });
 $("#waBtn").addEventListener("click", e => { const bad = problem(); if (bad) { e.preventDefault(); shownErr = true; renderOrder(); go(bad.includes("ສິນຄ້າ") ? "shop" : "cart"); return; }
-  notifyShop();
   /* after WhatsApp opens: tell the customer the order went to the shop (payment is confirmed by the shop, not by this page) */
   $("#sentCode").textContent = "ລະຫັດອໍເດີ " + orderCode(); $("#sentSum").textContent = kip(total());
   setTimeout(() => { $("#sent").hidden = false; }, 700); });
 $("#sentBack").addEventListener("click", () => { $("#sent").hidden = true; });
 $("#sentNew").addEventListener("click", () => { cart = {}; $("#sent").hidden = true; shownErr = false; render(); go("shop"); scrollTo(0, 0); });
 $("#copyBtn").addEventListener("click", () => {
-  if (!problem()) notifyShop();
   const txt = orderText(), ok = () => toast("ຄັດລອກແລ້ວ, ວາງໃນ WhatsApp ໄດ້ເລີຍ");
   const fail = () => { $("#otext").closest("details").open = true; const r = document.createRange(); r.selectNodeContents($("#otext")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("ກົດຄ້າງທີ່ຂໍ້ຄວາມ ແລ້ວເລືອກ ຄັດລອກ"); };
   try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (e) { fail(); }
